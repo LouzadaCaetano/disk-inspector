@@ -79,7 +79,12 @@ Opções: `--help`, `--path`, `--top` e `--csv`.
 | `GET /api/status` | Estado e contadores da análise |
 | `GET /api/items?path=...&offset=0&limit=200` | Itens diretos da pasta, paginados |
 | `POST /api/cancel` | Solicita cancelamento |
-| `GET /api/export.csv` | Exporta os resultados em memória |
+| `GET /api/export.csv?mode=summary&path=...` | Exporta os itens diretos da pasta da análise |
+| `GET /api/export.csv?mode=full` | Exporta a hierarquia completa; omitir `mode` mantém esse padrão |
+| `GET /api/export.csv?mode=skipped` | Exporta os detalhes armazenados de erros e entradas ignoradas |
+| `GET /api/export-info?mode=...&path=...` | Valida e informa a quantidade de linhas antes de iniciar o download |
+
+Os CSVs usam vírgula como separador, campos de texto entre aspas duplas com aspas internas duplicadas, finais de linha CRLF e codificação UTF-8 com BOM para facilitar a abertura no Excel. Os campos numéricos não usam separadores de milhar; os bytes são inteiros e os tamanhos legíveis usam unidades binárias (`KiB`, `MiB`, `GiB`). O download é transmitido pelo backend em blocos, sem montar o arquivo inteiro no navegador ou no servidor. O relatório completo pode superar o limite de 1.048.576 linhas do Excel; nesse caso, o CSV integral continua disponível para leitores sem esse limite. O relatório de diagnósticos inclui somente detalhes armazenados e informa ocorrências omitidas por limite de memória.
 
 A API rejeita cabeçalhos `Origin` que não sejam os endereços de desenvolvimento locais e valida `Host`; ela não habilita CORS geral. Não use um proxy remoto para expor a porta.
 

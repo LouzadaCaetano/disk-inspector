@@ -1,4 +1,5 @@
 #include "scanner.h"
+#include "csv.h"
 #include <algorithm>
 #include <unordered_map>
 #include <fstream>
@@ -35,6 +36,7 @@ void recordSkipped(Result& result,const fs::path& path,SkipCategory category,Ski
   result.skippedEntries.push_back(std::move(entry));
  } catch(...) { ++result.skippedNotStored; }
 }
+std::string csvField(const std::string& value){return csv::quote(value);}
 }
 Result scan(const fs::path& input, const std::atomic_bool* cancel, std::atomic<std::uint64_t>* progress, std::atomic<std::uint64_t>* progressBytes, std::atomic<std::uint64_t>* progressDirectories) {
  Result r; std::error_code ec; r.root=fs::weakly_canonical(input,ec); if(ec) r.root=fs::absolute(input,ec).lexically_normal();
@@ -74,8 +76,8 @@ Result scan(const fs::path& input, const std::atomic_bool* cancel, std::atomic<s
 int runCli(int argc,char** argv) {
  fs::path root,csvPath; std::size_t top=30;
  for(int i=1;i<argc;++i){std::string a=argv[i]; if(a=="--help"||a=="-h"){std::cout<<"Disk Inspector v0.3\nUso: disk-inspector --path CAMINHO [--top N] [--csv ARQUIVO]\n       disk-inspector --server [PORTA]\n";return 0;} if((a=="--path"||a=="--csv"||a=="--top")&&i+1>=argc)return 2; if(a=="--path")root=fs::u8path(argv[++i]);else if(a=="--csv")csvPath=fs::u8path(argv[++i]);else if(a=="--top"){try{top=std::stoul(argv[++i]);}catch(...){return 2;}}else return 2;}
- std::error_code ec; if(root.empty()||!fs::is_directory(root,ec)){std::cerr<<"Pasta invalida ou inacessivel.\n";return 2;} auto r=scan(root); std::ofstream csv; if(!csvPath.empty()){csv.open(csvPath,std::ios::binary);if(!csv)return 2;csv<<"caminho,tamanho_bytes,tipo,arquivos\n";}
- std::vector<Item> largest;for(const auto& x:r.items){if(csv)csv<<'"'<<utf8(x.path)<<"\","<<x.bytes<<','<<(x.directory?"pasta":"arquivo")<<','<<x.files<<'\n';if(!x.directory){largest.push_back(x);}} std::sort(largest.begin(),largest.end(),[](auto&a,auto&b){return a.bytes>b.bytes;});
+ std::error_code ec; if(root.empty()||!fs::is_directory(root,ec)){std::cerr<<"Pasta invalida ou inacessivel.\n";return 2;} auto r=scan(root); std::ofstream csv; if(!csvPath.empty()){csv.open(csvPath,std::ios::binary);if(!csv)return 2;csv.write("\xEF\xBB\xBF",3);csv<<"caminho,tamanho_bytes,tipo,arquivos\r\n";}
+ std::vector<Item> largest;for(const auto& x:r.items){if(csv)csv<<csvField(utf8(x.path))<<','<<x.bytes<<','<<csvField(x.directory?"pasta":"arquivo")<<','<<x.files<<"\r\n";if(!x.directory){largest.push_back(x);}} std::sort(largest.begin(),largest.end(),[](auto&a,auto&b){return a.bytes>b.bytes;});
  std::cout<<"Pasta: "<<utf8(r.root)<<"\nPastas visitadas: "<<r.directories<<"\nArquivos: "<<r.files<<"\nBytes: "<<r.bytes<<"\nIgnorados/erros: "<<r.skipped<<"\nMaiores arquivos:\n";for(std::size_t i=0;i<std::min(top,largest.size());++i)std::cout<<largest[i].bytes<<" | "<<utf8(largest[i].path)<<'\n';return 0;
 }
 }
