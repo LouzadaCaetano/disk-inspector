@@ -34,6 +34,11 @@ int main(){
   require(missingResult.skippedEntries.front().errorCode!=0,"erro do sistema deve preservar o código nativo");
 
 #ifndef _WIN32
+  const auto notDirectory=disk::scan(file/"filho");
+  require(notDirectory.skipped==1&&hasReason(notDirectory,disk::SkipReason::NotDirectory,notDirectory.root),"componente que não é diretório deve ter motivo específico");
+#endif
+
+#ifndef _WIN32
   const auto denied=root/"pasta sem permissão";fs::create_directories(denied);fs::permissions(denied,fs::perms::none,ec);
   if(!ec){auto deniedResult=disk::scan(root);fs::permissions(denied,fs::perms::owner_all,ec);if(deniedResult.skipped){require(deniedResult.skippedErrors>0&&hasReason(deniedResult,disk::SkipReason::PermissionDenied,denied),"diretório negado deve registrar permissão e caminho");}else std::cout<<"AVISO: teste de permissão ignorado pelo sistema (processo privilegiado)\n";}
 #endif
@@ -41,6 +46,9 @@ int main(){
   const auto link=root/"link para pasta vazia";std::error_code linkError;fs::create_directory_symlink(root/"pasta vazia",link,linkError);
   if(!linkError){auto linked=disk::scan(root);require(linked.skippedIntentional==1,"link simbólico deve ser contado como exclusão intencional");require(hasReason(linked,disk::SkipReason::ReparsePoint,link),"link simbólico deve registrar caminho e motivo");require(linked.files==1&&linked.bytes==5,"link ignorado não deve alterar arquivos nem tamanhos");}
   else std::cout<<"AVISO: teste de link simbólico não executado: "<<linkError.message()<<'\n';
+
+  const auto brokenLink=root/"link quebrado";linkError.clear();fs::create_symlink(root/"alvo ausente",brokenLink,linkError);
+  if(!linkError){auto linked=disk::scan(root);require(hasReason(linked,disk::SkipReason::ReparsePoint,brokenLink),"link simbólico quebrado deve ser registrado como ignorado intencionalmente");}
 
   std::atomic_bool cancel{true};auto cancelled=disk::scan(root,&cancel);
   require(cancelled.cancelled&&cancelled.skipped==0,"cancelamento não deve criar ocorrências artificiais");

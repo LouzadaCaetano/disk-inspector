@@ -21,7 +21,8 @@ namespace {
 constexpr std::size_t maxSkippedEntries=DISK_INSPECTOR_MAX_SKIPPED_ENTRIES;
 SkipReason classifyError(const std::error_code& error,SkipReason fallback) {
  if(error==std::errc::permission_denied)return SkipReason::PermissionDenied;
- if(error==std::errc::no_such_file_or_directory||error==std::errc::not_a_directory)return SkipReason::FileNotFound;
+ if(error==std::errc::no_such_file_or_directory)return SkipReason::FileNotFound;
+ if(error==std::errc::not_a_directory)return SkipReason::NotDirectory;
  return fallback;
 }
 void recordSkipped(Result& result,const fs::path& path,SkipCategory category,SkipReason reason,const std::error_code& error={}) noexcept {

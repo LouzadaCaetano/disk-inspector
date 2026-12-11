@@ -9,7 +9,7 @@
 namespace disk {
 struct Item { std::filesystem::path path; bool directory=false; std::uint64_t bytes=0, files=0; };
 enum class SkipCategory { Error, Intentional };
-enum class SkipReason { PermissionDenied, ReparsePoint, FileNotFound, MetadataError, FileSizeError, DirectoryReadError, Other };
+enum class SkipReason { PermissionDenied, ReparsePoint, FileNotFound, NotDirectory, MetadataError, FileSizeError, DirectoryReadError, Other };
 struct SkippedEntry {
     std::filesystem::path path;
     SkipCategory category=SkipCategory::Error;
